@@ -61,6 +61,8 @@ const podeGremio = (p) =>
   state.perms.permissoes.includes(p) ||
   temPermissaoObjeto(p, 'GREMIO', state.gremio?.id);
 const podeCanal = (p) => ehAdmin() || state.canalPerms.includes(p);
+const podeAvaliarMensagens = () =>
+  ehAdmin() || state.perms.permissoes.includes('AVALIAR_MENSAGENS');
 
 // ---------------------------------------------------------------------
 // Inicialização e autenticação
@@ -845,6 +847,26 @@ async function salvarEdicao(m, texto) {
   renderMensagens('manter');
 }
 
+async function marcarAvaliacaoMensagem(m, apropriada) {
+  try {
+    const atualizada = await api.avaliarMensagem(
+      state.canal.id, m.id, apropriada
+    );
+    state.mensagens = state.mensagens.map((item) =>
+      item.id === atualizada.id ? atualizada : item
+    );
+    renderMensagens('manter');
+    toast(
+      apropriada
+        ? 'Mensagem marcada como apropriada.'
+        : 'Mensagem marcada como inapropriada.',
+      'success'
+    );
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
 async function apagarMensagem(m) {
   const ok = await confirmar('Apagar mensagem?', 'Esta ação não pode ser desfeita.', 'Apagar');
   if (!ok) return;
@@ -1438,7 +1460,13 @@ function mensagemEl(m, agrupada) {
       h('div', { class: 'edit-hint muted' }, 'Enter para salvar · Esc para cancelar'));
     setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
   } else {
-    corpo = h('p', { class: 'text' }, m.conteudo, m.editada_em ? h('span', { class: 'edited', title: formatTime(m.editada_em) }, ' (editada)') : null);
+    corpo = h('p', { class: 'text' }, m.conteudo,
+      m.marcada_inapropriada_ia && m.avaliacao_admin === null
+        ? h('span', { class: 'edited' }, ' (aguardando avaliação)')
+        : m.avaliacao_admin === false
+          ? h('span', { class: 'edited' }, ' (avaliada como inapropriada)')
+          : null,
+      m.editada_em ? h('span', { class: 'edited', title: formatTime(m.editada_em) }, ' (editada)') : null);
   }
 
   return h('article', { class: `msg${agrupada ? ' grouped' : ''}${minha ? ' mine' : ''}` },
@@ -1448,10 +1476,30 @@ function mensagemEl(m, agrupada) {
     h('div', { class: 'msg-body' },
       agrupada ? null : h('div', { class: 'msg-meta' }, h('strong', {}, nome), h('time', { class: 'muted', datetime: m.criada_em }, formatTime(m.criada_em))),
       corpo),
-    !editando && (podeEditar || podeApagar)
+    !editando && (
+      podeEditar ||
+      podeApagar ||
+      (podeAvaliarMensagens() && m.marcada_inapropriada_ia)
+    )
       ? h('div', { class: 'msg-actions' },
           podeEditar ? h('button', { class: 'link-btn', type: 'button', onclick: () => { state.editandoId = m.id; renderMensagens('manter'); } }, 'Editar') : null,
-          podeApagar ? h('button', { class: 'link-btn danger-text', type: 'button', onclick: () => apagarMensagem(m) }, 'Apagar') : null)
+          podeApagar ? h('button', { class: 'link-btn danger-text', type: 'button', onclick: () => apagarMensagem(m) }, 'Apagar') : null,
+          podeAvaliarMensagens() && m.marcada_inapropriada_ia
+            ? h('button', {
+              class: `link-btn${m.avaliacao_admin === true ? ' active' : ''}`,
+              type: 'button',
+              'aria-pressed': m.avaliacao_admin === true,
+              onclick: () => marcarAvaliacaoMensagem(m, true),
+            }, 'Apropriada')
+            : null,
+          podeAvaliarMensagens() && m.marcada_inapropriada_ia
+            ? h('button', {
+              class: `link-btn danger-text${m.avaliacao_admin === false ? ' active' : ''}`,
+              type: 'button',
+              'aria-pressed': m.avaliacao_admin === false,
+              onclick: () => marcarAvaliacaoMensagem(m, false),
+            }, 'Inapropriada')
+            : null)
       : null
   );
 }

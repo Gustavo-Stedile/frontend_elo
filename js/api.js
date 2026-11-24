@@ -132,6 +132,8 @@ export const listarMensagens = (canalId, query) => get(`/canal/${canalId}/mensag
 export const enviarMensagem = (canalId, conteudo) => post(`/canal/${canalId}/mensagens/`, { conteudo });
 export const editarMensagem = (canalId, msgId, conteudo) =>
   patch(`/canal/${canalId}/mensagens/${msgId}`, { conteudo });
+export const avaliarMensagem = (canalId, msgId, apropriada) =>
+  patch(`/canal/${canalId}/mensagens/${msgId}/avaliacao`, { apropriada });
 export const apagarMensagem = (canalId, msgId) => del(`/canal/${canalId}/mensagens/${msgId}`);
 
 // ---- Enquetes e comunicados ----

@@ -35,6 +35,7 @@ js/app.js   # estado, regras de tela e renderização
 - Criar grêmio e alternar entre grêmios
 - Canais: listar, criar, editar, excluir (conforme permissões)
 - Chat: enviar, editar e apagar mensagens, paginar histórico, atualização por polling (3 s)
+- Moderação: mensagens sinalizadas pela IA ficam ocultas; cargos com permissão podem avaliá-las pelo menu de contexto (clique direito)
 - Membros: listar e atribuir/remover cargos
 - Cargos: criar, editar, excluir, com permissões e prioridade
 - A interface esconde ações para as quais o usuário não tem permissão; quem decide é sempre o servidor

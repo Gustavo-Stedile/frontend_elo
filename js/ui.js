@@ -28,6 +28,7 @@ export function clear(el) {
 }
 
 export const PERMISSOES = {
+  AVALIAR_MENSAGENS: 'Avaliar mensagens sinalizadas pela IA',
   VER_CANAL: 'Ver canais',
   LER_HISTORICO: 'Ler histórico',
   ENVIAR_MENSAGENS: 'Enviar mensagens',
