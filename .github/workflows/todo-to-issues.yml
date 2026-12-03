@@ -1,0 +1,86 @@
+
+name: TODO to Issues
+
+on:
+  push:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  create-issues:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find TODOs and create Issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { execSync } = require('child_process');
+
+            const before = context.payload.before;
+            const after = context.sha;
+
+            if (!before || /^0+$/.test(before)) {
+              console.log('Initial push: skipping.');
+              return;
+            }
+
+            const diff = execSync(
+              `git diff --unified=0 ${before} ${after}`,
+              { encoding: 'utf8' }
+            );
+
+            const todos = new Set();
+            let file = '';
+
+            for (const line of diff.split('\n')) {
+              if (line.startsWith('+++ b/')) {
+                file = line.slice(6);
+                continue;
+              }
+
+              if (!line.startsWith('+') || line.startsWith('+++')) {
+                continue;
+              }
+
+              const match = line.match(/\bTODO:\s*(.+)/);
+
+              if (match && match[1].trim()) {
+                const title = `TODO: ${match[1].trim()}`;
+                todos.add(JSON.stringify({ title, file }));
+              }
+            }
+
+            const { owner, repo } = context.repo;
+
+            for (const item of todos) {
+              const { title, file } = JSON.parse(item);
+
+              const existing = await github.rest.issues.listForRepo({
+                owner,
+                repo,
+                state: 'all',
+                per_page: 100
+              });
+
+              if (existing.data.some(issue => issue.title === title)) {
+                console.log(`Already exists: ${title}`);
+                continue;
+              }
+
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body: `TODO identificado automaticamente no arquivo \`${file}\`.\n\nCommit: ${after}`
+              });
+
+              console.log(`Created: ${title}`);
+            }

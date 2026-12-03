@@ -8,6 +8,7 @@ const $ = (sel) => document.querySelector(sel);
 const POLL_MS = 3000;
 const LIMITE = 50;
 
+// TODO: Criar testes automatizados para autenticação, permissões e respostas assíncronas após navegação; o cliente ainda não tem suíte de testes.
 const state = {
   me: null,
   gremios: [],
@@ -781,6 +782,7 @@ function pararPolling() {
 }
 
 async function buscarNovas() {
+  // TODO: Sincronizar edições e exclusões feitas por outras pessoas; o polling atual busca somente mensagens novas.
   if (document.hidden || !state.canal || !podeCanal('LER_HISTORICO')) return;
   const id = state.canal.id;
   const ultimo = state.mensagens.length ? state.mensagens[state.mensagens.length - 1].id : null;
@@ -1008,6 +1010,7 @@ async function editarPermissoesCargo(cargo) {
 }
 
 async function editarPermissoesCanal() {
+  // TODO: Adicionar telas para sobrescritas de permissão por cargo e permissões individuais de membros neste canal.
   try {
     const cargos = await api.listarCargos(state.gremio.id);
     if (!cargos.length) return;

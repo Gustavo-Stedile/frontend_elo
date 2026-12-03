@@ -3,12 +3,14 @@
 const DEFAULT_URL = 'http://localhost:8000';
 
 let baseUrl = (localStorage.getItem('elo_api') || DEFAULT_URL).replace(/\/+$/, '');
+// TODO: Migrar o token para cookie HttpOnly, Secure e SameSite quando a API der suporte, reduzindo sua exposição a scripts no navegador.
 let token = localStorage.getItem('elo_token');
 let onUnauthorized = () => {};
 
 export const getBaseUrl = () => baseUrl;
 export const hasToken = () => !!token;
 
+// TODO: Validar o endereço configurado e exigir HTTPS fora de localhost antes de enviar credenciais Bearer.
 export function setBaseUrl(url) {
   baseUrl = (url || DEFAULT_URL).replace(/\/+$/, '');
   localStorage.setItem('elo_api', baseUrl);
